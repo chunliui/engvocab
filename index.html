@@ -94,6 +94,13 @@ details.card[open]>summary:after{content:" −"}
 .wd.on{background:#fef3c7;border-bottom-color:#f59e0b;border-radius:3px}
 .nbrow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}
 .tip{font-size:11px;color:#9ca3af;margin-left:2px}
+.qzq{margin:14px 0 10px}
+.qzw{font-size:17px;display:block;line-height:1.45;margin-bottom:2px}
+.qzs{font-size:16px;line-height:1.6;color:#111827}
+.qzopt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border:1px solid #e5e7eb;border-radius:10px;background:#fff;font-size:15px;color:#111827}
+.qzopt.ok{border-color:#10b981;background:#ecfdf5;color:#065f46;font-weight:600}
+.qzopt.bad{border-color:#ef4444;background:#fef2f2;color:#991b1b}
+.qzbig{margin-top:12px;width:100%;padding:12px;border:0;border-radius:10px;background:#0f766e;color:#fff;font-size:15px;font-weight:600}
 b.nw{font-size:15px;color:#111827}
 .plain{font-size:13.5px;color:#4b5563;line-height:1.75}
 .plain b{color:#111827}
@@ -117,6 +124,8 @@ a{color:#0f766e}
   <div class="card" id="vDict" style="display:none"></div>
 
   <div class="card" id="vRead" style="display:none"></div>
+
+  <div class="card" id="vQuiz" style="display:none"></div>
 
   <div class="card" id="vNB" style="display:none"></div>
 
@@ -202,7 +211,7 @@ function say(text){ if (!text) return; var t = String(text).trim(); if (/^[A-Za-
 var S = load(KEY);
 if (!S.v) S.v = {};
 if (!S.sel) S.sel = 0;
-function per(){ var a = load(E30); var p = parseInt(a.per,10); return (p>=2&&p<=5)?p:4; }
+function per(){ var a = load(E30); var p = a.per7 ? parseInt(a.per,10) : 7; return (p>=2&&p<=7)?p:7; }
 function doneCnt(){ var a = load(E30); var c = 0; for (var i=1;i<=30;i++) if (a.done && a.done[i]) c++; return c; }
 function curEp(){
   if (S.epo && S.epo >= 1 && S.epo <= DATA.eps.length) return S.epo;
@@ -229,7 +238,7 @@ function segParam(){
       var a = kv.split('='), v = parseInt(a[1], 10);
       if (a[0] === 'ep' && v >= 1 && v <= DATA.eps.length) S.epo = v;
       if (a[0] === 'day' && v >= 1) S.dayv = v;
-      if (a[0] === 'v' && /^(word|dict|read)$/.test(a[1])) VIEW = a[1];
+      if (a[0] === 'v' && /^(word|dict|read|nb|quiz)$/.test(a[1])) VIEW = a[1];
     });
   } catch (e) {}
 }
@@ -252,7 +261,7 @@ function segRange(i){
 function sents(){ return (typeof TXT !== 'undefined' && TXT[E]) ? TXT[E] : []; }
 function renderViews(){
   var box = document.getElementById('views'); if (!box) return;
-  var arr = [['word', '背词'], ['dict', '听力 · 听写'], ['read', '阅读'], ['nb', '生词本']], h = '';
+  var arr = [['word', '背词'], ['dict', '听力 · 听写'], ['read', '阅读'], ['quiz', '出题'], ['nb', '生词本']], h = '';
   for (var i = 0; i < arr.length; i++) h += '<button class="dbtn' + (VIEW === arr[i][0] ? ' on' : '') + '" data-view="' + arr[i][0] + '"><b>' + arr[i][1] + '</b></button>';
   box.innerHTML = h;
 }
@@ -348,6 +357,59 @@ function renderNB(){
   }
   box.innerHTML = h;
 }
+var QZ = null;
+function qzShuffle(a){ for (var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function qzPool(){
+  var ws = dayWords();
+  if (ws.length < 12) ws = epData(E).w.slice();
+  return ws.filter(function (w) { return w && w.w && defLine(w.w); });
+}
+function qzBuild(n){
+  var pool = qzPool();
+  if (pool.length < 8) return { qs: [], i: 0, right: 0, pick: -1 };
+  var picks = qzShuffle(pool.slice()).slice(0, Math.min(n || 10, pool.length)), qs = [];
+  for (var i = 0; i < picks.length; i++) {
+    var w = picks[i];
+    var ds = qzShuffle(pool.filter(function (z) { return z.w !== w.w; })).slice(0, 3);
+    if (ds.length < 3) break;
+    var types = ['w2m', 'm2w', 'listen', 'gap'];
+    var t = types[Math.floor(Math.random() * types.length)];
+    var g = '', i0 = w.en ? esc(w.en).toLowerCase().indexOf(w.w.toLowerCase()) : -1;
+    if (i0 >= 0) g = esc(w.en).slice(0, i0) + '<u>____</u>' + esc(w.en).slice(i0 + w.w.length);
+    if (t === 'gap' && !g) t = 'w2m';
+    var stem, opts;
+    if (t === 'w2m') { stem = '<div class="qzq"><b class="qzw">' + esc(w.w) + '</b><span class="tip">选中文意思</span></div>'; opts = [defLine(w.w)]; }
+    else if (t === 'm2w') { stem = '<div class="qzq"><b class="qzw">' + esc(defLine(w.w)) + '</b><span class="tip">选对应的英文</span></div>'; opts = [w.w]; }
+    else if (t === 'listen') { stem = '<div class="qzq"><button class="nw" data-qzp="1">🔊 听一遍</button><span class="tip">选你听到的词</span></div>'; opts = [w.w]; }
+    else { stem = '<div class="qzq"><div class="qzs">' + g + '</div><span class="tip">填这一句缺的词</span></div>'; opts = [w.w]; }
+    for (var k = 0; k < ds.length; k++) opts.push(t === 'w2m' ? defLine(ds[k].w) : ds[k].w);
+    var pack = qzShuffle(opts.map(function (o, idx) { return { t: o, ok: idx === 0 }; })), a2 = 0;
+    for (var m = 0; m < pack.length; m++) if (pack[m].ok) a2 = m;
+    qs.push({ w: w.w, t: t, stem: stem, opts: pack.map(function (p) { return p.t; }), ans: a2, en: w.en || '', zh: w.zh || '' });
+  }
+  return { qs: qs, i: 0, right: 0, pick: -1 };
+}
+function renderQZ(){
+  var box = document.getElementById('vQuiz'); if (!box || VIEW !== 'quiz') return;
+  if (!QZ) QZ = qzBuild(10);
+  if (!QZ.qs.length) { box.innerHTML = '<h2>出题</h2><div class="plain">这一段能出题的词太少，换一段或换一集再来。</div>'; return; }
+  var q = QZ.qs[QZ.i], h = '';
+  h += '<h2>随机题 · 第 ' + (QZ.i + 1) + ' / ' + QZ.qs.length + ' 题<span style="float:right;font-size:13px;color:#0f766e">答对 ' + QZ.right + '</span></h2>';
+  h += '<div class="plain">' + fmt(E) + ' · 第 ' + todayIdx() + '/' + per() + ' 段。题型每道随机，四选一。</div>';
+  h += q.stem;
+  for (var i = 0; i < q.opts.length; i++) {
+    var cls = 'qzopt';
+    if (QZ.pick >= 0) { if (i === q.ans) cls += ' ok'; else if (i === QZ.pick) cls += ' bad'; }
+    h += '<button class="' + cls + '" data-qzo="' + i + '">' + esc(q.opts[i]) + '</button>';
+  }
+  if (QZ.pick >= 0) {
+    h += '<div class="stxt" style="margin-top:12px"><div class="sen">' + esc(q.en) + '</div><div class="zh">' + esc(q.zh) + '</div></div>';
+    h += (defHtml(q.w) || '');
+    if (QZ.i + 1 < QZ.qs.length) h += '<button class="qzbig" data-qzn="1">下一题 →</button>';
+    else h += '<div class="plain" style="margin-top:10px"><b>这一组做完了：答对 ' + QZ.right + ' / ' + QZ.qs.length + '</b></div><button class="qzbig" data-qznew="1">再来一组</button>';
+  }
+  box.innerHTML = h;
+}
 function applyView(){
   var w = VIEW === 'word';
   document.getElementById('quiz').style.display = w ? '' : 'none';
@@ -355,7 +417,8 @@ function applyView(){
   document.getElementById('vDict').style.display = VIEW === 'dict' ? '' : 'none';
   document.getElementById('vRead').style.display = VIEW === 'read' ? '' : 'none';
   var vb = document.getElementById('vNB'); if (vb) vb.style.display = VIEW === 'nb' ? '' : 'none';
-  renderViews(); renderDict(); renderRead(); renderNB();
+  var vq = document.getElementById('vQuiz'); if (vq) vq.style.display = VIEW === 'quiz' ? '' : 'none';
+  renderViews(); renderDict(); renderRead(); renderNB(); renderQZ();
 }function dayOfWord(w){
   var L = epData(E).l || 150, p = per(), ln = w.ln || 1;
   for (var i = 1; i <= p; i++) if (ln <= Math.floor(i * L / p)) return i;
@@ -538,6 +601,14 @@ document.addEventListener('click', function (e) {
   if (x) { if (confirm('清空生词本？背词记录不受影响')) { S.nb = {}; save(KEY, S); renderNB(); renderRead(); } return; }
   x = up('data-nb');
   if (x) { nbToggle(x.getAttribute('data-nb'), parseInt(x.getAttribute('data-ep'), 10) || E, x.getAttribute('data-en') || '', x.getAttribute('data-zhs') || ''); return; }
+  x = up('data-qzo');
+  if (x) { var qi = parseInt(x.getAttribute('data-qzo'), 10); if (QZ && QZ.pick < 0 && QZ.qs[QZ.i] && qi >= 0) { QZ.pick = qi; if (qi === QZ.qs[QZ.i].ans) { QZ.right++; say(QZ.qs[QZ.i].w); } renderQZ(); } return; }
+  x = up('data-qzn');
+  if (x) { if (QZ) { QZ.i++; QZ.pick = -1; renderQZ(); } return; }
+  x = up('data-qznew');
+  if (x) { QZ = null; renderQZ(); return; }
+  x = up('data-qzp');
+  if (x) { if (QZ && QZ.qs[QZ.i]) say(QZ.qs[QZ.i].w); return; }
   x = up('data-zh');
   if (x) { var z = document.getElementById('rz' + x.getAttribute('data-zh')); if (z) z.style.display = (z.style.display === 'none') ? '' : 'none'; return; }
   x = up('data-dn');
