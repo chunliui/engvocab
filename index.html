@@ -116,6 +116,7 @@ a{color:#0f766e}
     <div class="bar"><i id="hb" style="width:0%"></i></div>
     <div class="plain" id="tdy" style="margin-top:10px;font-size:12.5px;color:#bbf7d0"></div>
     <div class="segbar" id="days"></div>
+    <div class="segbar" id="dwrow" style="margin-top:6px"></div>
     <div class="segbar" id="views" style="margin-top:6px"></div>
   </div>
 
@@ -241,6 +242,15 @@ function segParam(){
       if (a[0] === 'v' && /^(word|dict|read|nb|quiz)$/.test(a[1])) VIEW = a[1];
     });
   } catch (e) {}
+}
+function renderDWC(){
+  var box = document.getElementById('dwrow'); if (!box) return;
+  var all = dayWordsAll().length, c = dayCap(), opts = [20, 25, 40, 0], h = '<span class="lbl">今天先背</span>';
+  for (var i = 0; i < opts.length; i++) {
+    var lab = opts[i] ? (opts[i] + ' 个') : ('全 ' + all + ' 个');
+    h += '<button class="dbtn' + (c === opts[i] ? ' on' : '') + '" data-dw="' + opts[i] + '"><b>' + lab + '</b></button>';
+  }
+  box.innerHTML = h;
 }
 function renderDays(){
   var box = document.getElementById('days'); if (!box) return;
@@ -418,16 +428,15 @@ function applyView(){
   document.getElementById('vRead').style.display = VIEW === 'read' ? '' : 'none';
   var vb = document.getElementById('vNB'); if (vb) vb.style.display = VIEW === 'nb' ? '' : 'none';
   var vq = document.getElementById('vQuiz'); if (vq) vq.style.display = VIEW === 'quiz' ? '' : 'none';
-  renderViews(); renderDict(); renderRead(); renderNB(); renderQZ();
+  renderViews(); renderDWC(); renderDict(); renderRead(); renderNB(); renderQZ();
 }function dayOfWord(w){
   var L = epData(E).l || 150, p = per(), ln = w.ln || 1;
   for (var i = 1; i <= p; i++) if (ln <= Math.floor(i * L / p)) return i;
   return p;
 }
-function dayWords(){
-  var t = todayIdx();
-  return epData(E).w.filter(function (x) { return dayOfWord(x) === t; });
-}
+function dayCap(){ var c = parseInt(S.dw, 10); if (c === 0) return 0; if (c >= 5 && c <= 200) return c; return 25; }
+function dayWordsAll(){ var t = todayIdx(); return epData(E).w.filter(function (x) { return dayOfWord(x) === t; }); }
+function dayWords(){ var ws = dayWordsAll(), c = dayCap(); return (c && ws.length > c) ? ws.slice(0, c) : ws; }
 function dictN(){
   var o = parseInt(S.dn, 10);
   if (o >= 3 && o <= 20) return o;
@@ -464,8 +473,8 @@ function renderQuiz(){
   if (tEl) {
     var p2 = per(), i2 = todayIdx(), L2 = epData(E).l || 150;
     var a2 = Math.floor((i2 - 1) * L2 / p2) + 1, b2 = Math.floor(i2 * L2 / p2);
-    var cnt = ws.filter(function(x){ return dayOfWord(x) === i2; }).length;
-    tEl.innerHTML = '今天的词：第 <b>' + i2 + '/' + p2 + '</b> 段（阅读第 ' + a2 + '–' + b2 + ' 句附近，共 ' + cnt + ' 个词）';
+    var cnt = dayWords().length, all2 = dayWordsAll().length;
+    tEl.innerHTML = '今天的词：第 <b>' + i2 + '/' + p2 + '</b> 段（阅读第 ' + a2 + '–' + b2 + ' 句附近，这一段共 ' + all2 + ' 个词，今天先背 ' + cnt + ' 个）';
   }
   document.getElementById('hn').textContent = '已过 ' + learned + ' / ' + ws.length;
   var pct = Math.round(learned / ws.length * 100);
@@ -583,6 +592,8 @@ document.addEventListener('click', function (e) {
   function up(attr) { var y = e.target; while (y && y.getAttribute && !y.getAttribute(attr)) y = y.parentNode; return (y && y.getAttribute) ? y : null; }
   var x = up('data-day');
   if (x) { var i = parseInt(x.getAttribute('data-day'), 10); if (i) { S.dayv = i; save(KEY, S); startQuiz(); renderList(); renderStat(); renderDays(); applyView(); return; } }
+  x = up('data-dw');
+  if (x) { S.dw = parseInt(x.getAttribute('data-dw'), 10) || 0; save(KEY, S); startQuiz(); renderList(); renderStat(); renderDays(); renderDWC(); renderQuiz(); return; }
   x = up('data-view');
   if (x) { VIEW = x.getAttribute('data-view'); applyView(); return; }
   x = up('data-play');
