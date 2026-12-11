@@ -1,43 +1,61 @@
 <!doctype html><html lang="zh"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>发音对比 · 新 vs 旧</title>
+<title>发音对比</title>
 <style>
-body{margin:0;padding:16px;font-family:-apple-system,"PingFang SC",sans-serif;background:#f6f7f9;color:#1c2b35}
-h1{font-size:18px;margin:4px 0 6px}.tip{font-size:13px;color:#5d6b76;line-height:1.6;margin-bottom:14px}
-.row{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-.w{font-size:20px;font-weight:700;margin-bottom:8px}.zh{font-size:13px;color:#7a8791;font-weight:400;margin-left:8px}
-.btns{display:flex;gap:8px;flex-wrap:wrap}
-button{flex:1;min-width:96px;padding:10px 8px;border:1px solid #cfe0da;background:#f2f8f6;color:#14614f;border-radius:9px;font-size:14px}
+body{margin:0;padding:16px 14px 28px;font-family:-apple-system,"PingFang SC",sans-serif;background:#f6f7f9;color:#1c2b35}
+h1{font-size:19px;margin:2px 0 4px}
+h2{font-size:15px;margin:22px 0 8px;color:#14614f}
+.tip{font-size:13px;color:#5d6b76;line-height:1.65;margin-bottom:6px}
+.row{background:#fff;border-radius:12px;padding:12px 13px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.w{font-size:20px;font-weight:700;margin-bottom:8px}
+.sen{font-size:15px;line-height:1.5;margin-bottom:9px}
+.zh{display:block;font-size:12.5px;color:#7a8791;font-weight:400;margin-top:3px}
+.w .zh{display:inline;margin-left:8px}
+.btns{display:flex;gap:7px;flex-wrap:wrap}
+button{flex:1;min-width:92px;padding:10px 6px;border:1px solid #cfe0da;background:#f2f8f6;color:#14614f;border-radius:9px;font-size:13px}
 button.on{background:#14614f;color:#fff;border-color:#14614f}
-.foot{font-size:13px;color:#5d6b76;margin-top:12px;line-height:1.7}
+.foot{font-size:12.5px;color:#5d6b76;margin-top:14px;line-height:1.7}
 </style></head><body>
 <h1>发音对比</h1>
-<div class="tip">同一个词三种读音，点着听。听完告诉我：新（美/英）跟旧比是不是没那么机器感，还有你更习惯美音还是英音。</div>
+<div class="tip">点着听，听完在聊天里告诉我就行。</div>
+<h2>单词</h2>
+<div class="tip">新=词典真人录音库；旧=现在站点用的合成音。</div>
 <div class="row"><div class="w">hello<span class="zh">你好</span></div><div class="btns">
   
   <button class="play" data-src="hello-g-gb.mp3">新·英音</button>
-  <button class="play" data-src="hello-old.mp3">旧（现在用的）</button></div></div><div class="row"><div class="w">duvet<span class="zh">羽绒被</span></div><div class="btns">
+  <button class="play" data-src="hello-old.mp3">旧（合成）</button></div></div><div class="row"><div class="w">duvet<span class="zh">羽绒被</span></div><div class="btns">
   <button class="play" data-src="duvet-g-us.mp3">新·美音</button>
   <button class="play" data-src="duvet-g-gb.mp3">新·英音</button>
-  <button class="play" data-src="duvet-old.mp3">旧（现在用的）</button></div></div><div class="row"><div class="w">temperature<span class="zh">温度</span></div><div class="btns">
+  <button class="play" data-src="duvet-old.mp3">旧（合成）</button></div></div><div class="row"><div class="w">temperature<span class="zh">温度</span></div><div class="btns">
   <button class="play" data-src="temperature-g-us.mp3">新·美音</button>
   <button class="play" data-src="temperature-g-gb.mp3">新·英音</button>
-  <button class="play" data-src="temperature-old.mp3">旧（现在用的）</button></div></div><div class="row"><div class="w">gorgeous<span class="zh">漂亮的</span></div><div class="btns">
+  <button class="play" data-src="temperature-old.mp3">旧（合成）</button></div></div><div class="row"><div class="w">gorgeous<span class="zh">漂亮的</span></div><div class="btns">
   <button class="play" data-src="gorgeous-g-us.mp3">新·美音</button>
   <button class="play" data-src="gorgeous-g-gb.mp3">新·英音</button>
-  <button class="play" data-src="gorgeous-old.mp3">旧（现在用的）</button></div></div><div class="row"><div class="w">schedule<span class="zh">日程</span></div><div class="btns">
+  <button class="play" data-src="gorgeous-old.mp3">旧（合成）</button></div></div><div class="row"><div class="w">schedule<span class="zh">日程</span></div><div class="btns">
   
   <button class="play" data-src="schedule-g-gb.mp3">新·英音</button>
-  <button class="play" data-src="schedule-old.mp3">旧（现在用的）</button></div></div>
-<div class="foot">新=词典真人录音库（Google 词典音源，我下载后放进自己仓库，手机上不翻墙也能放）；旧=现在站点里用的合成音。</div>
+  <button class="play" data-src="schedule-old.mp3">旧（合成）</button></div></div>
+<h2>句子</h2>
+<div class="tip">句子只有百度这一个音源能连上，所以声音本身变不了，能变的是「播放速度」——旧版全站默认 0.85 倍速慢放，听起来才那么机械。</div>
+<div class="row"><div class="sen">but it's time to wake up<span class="zh">不过该起床了</span></div><div class="btns">
+  <button class="play" data-src="s1-a.mp3" data-rate="0.85">旧：0.85× 慢放</button>
+  <button class="play" data-src="s1-a.mp3" data-rate="1">新：原速 1×</button>
+  <button class="play" data-src="s1-b.mp3" data-rate="1">重做：语速本身快一点</button></div></div><div class="row"><div class="sen">the temperature difference between inside the duvet and the air outside is huge<span class="zh">被窝里和外面的温差巨大</span></div><div class="btns">
+  <button class="play" data-src="s2-a.mp3" data-rate="0.85">旧：0.85× 慢放</button>
+  <button class="play" data-src="s2-a.mp3" data-rate="1">新：原速 1×</button>
+  <button class="play" data-src="s2-b.mp3" data-rate="1">重做：语速本身快一点</button></div></div>
+<div class="foot">如果你觉得「重做：语速本身快一点」那版更自然，我就用这个参数把 3,000 多句例句全部重下一遍（约十几分钟）；如果觉得没差，就只保留现在的原速播放。</div>
 <script>
 var cur=null;
 document.addEventListener('click',function(e){
   var b=e.target.closest?e.target.closest('button.play'):null; if(!b) return;
-  if(cur){cur.pause();}
-  var a=new Audio(b.getAttribute('data-src')); cur=a;
+  if(cur){ try{cur.pause();}catch(_){} }
+  var a=new Audio(b.getAttribute('data-src'));
+  a.preservesPitch=true; a.webkitPreservesPitch=true;
+  var r=parseFloat(b.getAttribute('data-rate')||'1'); a.playbackRate=r;
+  cur=a; a.play();
   var all=document.querySelectorAll('button.play'); for(var i=0;i<all.length;i++) all[i].className='play';
   b.className='play on';
-  a.play();
 });
 </script></body></html>
