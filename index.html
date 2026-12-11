@@ -227,7 +227,16 @@ function playWord(w){
     wd=setTimeout(function(){ if(!settled){ try{ a.pause(); }catch(e){} fb(); } }, 1400);
   }catch(e){ fb(); }
 }
-function playSent(t){ if (playSrc(ssrc(t), function(){ playOnline(t); })) setMode('例句本地音频（不联网）'); }
+function playSent(t){
+  var s=String(t);
+  var ok=playSrc(ssrc(s), function(){
+    if (s.length > 90) { setMode('这句没有本地录音（太长，在线朗读常常失败），先跳过'); return; }
+    setMode('这句没有本地录音，正在取在线语音…');
+    playOnline(s);
+    setTimeout(function(){ try{ if (!AU || AU.paused) setMode('这句没录音，先跳过'); }catch(e){} }, 5000);
+  });
+  if (ok) setMode('例句本地音频（不联网）');
+}
 function playOnline(text){
   try {
     if (!AU) AU = new Audio();
