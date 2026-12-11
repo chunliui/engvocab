@@ -192,7 +192,48 @@ function playSrc(src, onFail){
     return true;
   } catch(e){ if (onFail) onFail(); return false; }
 }
-function playWord(w){ if (playSrc(wsrc(w), function(){ setMode('这个词用在线语音（需要网）'); playOnline(w); })) setMode('本地音频（不联网）'); }
+var GBS=['--_gb_1.mp3','--_gb_2.mp3'];
+function gBase(w){
+  var b=String(w).toLowerCase(), out=[b], i;
+  var rules=[[/ies$/,'y'],[/es$/,''],[/s$/,''],[/ied$/,'y'],[/ed$/,''],[/ing$/,''],[/ly$/,''],[/er$/,''],[/est$/,'']];
+  for(i=0;i<rules.length;i++) if(rules[i][0].test(b)) out.push(b.replace(rules[i][0], rules[i][1]));
+  if(/ing$/.test(b)) out.push(b.slice(0,-3)+'e');
+  if(/ed$/.test(b)) out.push(b.slice(0,-2)+'e');
+  var uniq=[], seen={};
+  for(i=0;i<out.length;i++){ if(out[i] && !seen[out[i]]){ seen[out[i]]=1; uniq.push(out[i]); } }
+  return uniq;
+}
+function gUrls(w){
+  var base=gBase(w), urls=[], i, s;
+  for(i=0;i<base.length;i++) for(s=0;s<GBS.length;s++) urls.push('https://ssl.gstatic.com/dictionary/static/sounds/20200429/'+encodeURIComponent(base[i])+GBS[s]);
+  return urls;
+}
+function playLocalWord(w){
+  if (playSrc(wsrc(w), function(){ setMode('这个词用在线语音（需要网）'); playOnline(w); })) setMode('合成音（词库没有真人录音）');
+}
+function playWord(w){
+  var urls=gUrls(w), k=0, settled=false, a=null, wd=null;
+  function stopWatch(){ if(wd){ clearTimeout(wd); wd=null; } }
+  function fb(){ if(settled) return; settled=true; stopWatch(); try{ if(a){ a.onerror=null; a.pause(); } }catch(e){} playLocalWord(w); }
+  function attempt(){
+    if(settled) return;
+    if(k>=urls.length){ fb(); return; }
+    var u=urls[k++];
+    try{
+      a=new Audio(); CUR_AUDIO=a; a.preload='auto';
+      try{ a.preservesPitch=true; a.webkitPreservesPitch=true; a.mozPreservesPitch=true; }catch(e){}
+      try{ a.playbackRate=rate(); }catch(e){}
+      a.onerror=function(){ attempt(); };
+      a.onplaying=function(){ settled=true; stopWatch(); setMode('真人发音 · 词典音源'); };
+      a.src=u;
+      var pr=a.play();
+      if(pr&&pr.catch) pr.catch(function(){ attempt(); });
+      stopWatch();
+      wd=setTimeout(function(){ if(!settled && a && (a.readyState<3 || a.paused)) attempt(); }, 2600);
+    }catch(e){ attempt(); }
+  }
+  attempt();
+}
 function playSent(t){ if (playSrc(ssrc(t), function(){ playOnline(t); })) setMode('例句本地音频（不联网）'); }
 function playOnline(text){
   try {
