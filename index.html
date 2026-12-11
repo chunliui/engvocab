@@ -312,7 +312,7 @@ function renderRead(){
     h += '<div class="srow" id="rw' + n + '"><div class="shd"><b>' + n + '</b>' +
       '<button class="mini" data-play="' + n + '">▶</button>' +
       '<button class="mini" data-zh="' + n + '">中</button>' +
-      '<span class="tip">点句子里任何一个词 → 收进生词本</span></div>' +
+      '<span class="tip">点词 → 收进生词本（词组会整条收）</span></div>' +
       '<div class="rend" id="rd' + n + '">' + tokLine(t[0], E, t[1]) + '</div>' +
       '<div class="rz" id="rz' + n + '" style="display:none">' + esc(t[1]) + '</div></div>';
   }
@@ -321,10 +321,60 @@ function renderRead(){
 function nb(){ if (!S.nb) S.nb = {}; return S.nb; }
 function nbCount(){ var n = nb(), c = 0; for (var k in n) if (n.hasOwnProperty(k)) c++; return c; }
 function escAttr(t){ return esc(t).replace(/"/g, '&quot;'); }
-function nbToggle(w, ep, en, zh){
+var PART = {up:1,down:1,out:1,off:1,on:1,in:1,over:1,away:1,back:1,through:1,around:1,along:1,for:1,at:1,with:1,about:1,after:1,before:1,into:1,from:1,by:1,forward:1};
+var PREP2 = {to:1,of:1,for:1,with:1,at:1,on:1,in:1,about:1,from:1,into:1};
+var ART = {a:1,an:1,the:1};
+var STOPW = {the:1,a:1,an:1,is:1,are:1,was:1,were:1,be:1,been:1,am:1,i:1,you:1,he:1,she:1,it:1,we:1,they:1,my:1,your:1,his:1,her:1,its:1,our:1,their:1,this:1,that:1,these:1,those:1,and:1,or:1,but:1,so:1,if:1,not:1,no:1,do:1,does:1,did:1,to:1,of:1,in:1,on:1,at:1,for:1,with:1,as:1,by:1,from:1,have:1,has:1,had:1,will:1,would:1,can:1,could:1,should:1,may:1,might:1,must:1,just:1,very:1,too:1,also:1,then:1,than:1,them:1,there:1,here:1,what:1,which:1,who:1,whom:1,whose:1,when:1,where:1,why:1,how:1,all:1,any:1,some:1,more:1,most:1,much:1,many:1};
+var BI = null;
+function tokenize(en){ var out = [], re = /[A-Za-z][A-Za-z'\-]*/g, m; var s = String(en); while ((m = re.exec(s))) out.push(m[0]); return out; }
+function buildBI(){
+  BI = {};
+  if (typeof TXT === 'undefined' || !TXT) return;
+  for (var e in TXT) {
+    if (!TXT.hasOwnProperty(e)) continue;
+    var arr = TXT[e];
+    for (var i = 0; i < arr.length; i++) {
+      var tk = tokenize(arr[i][0]).map(function (t) { return t.toLowerCase(); });
+      for (var j = 0; j + 1 < tk.length; j++) { var k2 = tk[j] + ' ' + tk[j + 1]; BI[k2] = (BI[k2] || 0) + 1; }
+      for (var j2 = 0; j2 + 2 < tk.length; j2++) { var k3 = tk[j2] + ' ' + tk[j2 + 1] + ' ' + tk[j2 + 2]; BI[k3] = (BI[k3] || 0) + 1; }
+    }
+  }
+}
+function biCount(s){ if (!BI) buildBI(); return BI[s] || 0; }
+function phraseAt(toks, i){
+  if (!toks || !toks.length) return { txt: '', i0: i, i1: i, n: 1 };
+  if (i < 0) i = 0; if (i > toks.length - 1) i = toks.length - 1;
+  var L = toks.map(function (t) { return String(t).toLowerCase(); });
+  var w = L[i], p1 = L[i + 1] || '', p2 = L[i + 2] || '', m1 = L[i - 1] || '';
+  var c = null;
+  function better(a, b) { return (b.i1 - b.i0) > (a.i1 - a.i0) ? b : a; }
+  if (!STOPW[w]) {
+    if (p1 && p2 && PART[p1] && PREP2[p2] && biCount(w + ' ' + p1 + ' ' + p2) >= 2) c = { i0: i, i1: i + 2 };
+    if (p1 && PART[p1] && biCount(w + ' ' + p1) >= 2) { var d1 = { i0: i, i1: i + 1 }; c = c ? better(c, d1) : d1; }
+    if (p1 && ART[p1] && p2 && biCount(w + ' ' + p1 + ' ' + p2) >= 2) { var d2 = { i0: i, i1: i + 2 }; c = c ? better(c, d2) : d2; }
+  }
+  if (!c && PART[w] && m1 && !STOPW[m1] && biCount(m1 + ' ' + w) >= 2) c = { i0: i - 1, i1: i };
+  if (!c) return { txt: toks[i], i0: i, i1: i, n: 1 };
+  return { txt: toks.slice(c.i0, c.i1 + 1).join(' '), i0: c.i0, i1: c.i1, n: c.i1 - c.i0 + 1 };
+}
+function nbMarks(en){
+  var toks = tokenize(en).map(function (t) { return t.toLowerCase(); }), mark = {}, n = nb();
+  for (var k in n) {
+    if (!n.hasOwnProperty(k) || k.indexOf(' ') < 0) continue;
+    var ws = k.split(/\s+/);
+    for (var i = 0; i + ws.length <= toks.length; i++) {
+      var ok = true;
+      for (var j = 0; j < ws.length; j++) if (toks[i + j] !== ws[j]) { ok = false; break; }
+      if (ok) for (var j2 = 0; j2 < ws.length; j2++) mark[i + j2] = 1;
+    }
+  }
+  return mark;
+}
+
+function nbToggle(w, ep, en, zh, info){
   var n = nb(), k = String(w).toLowerCase(), added;
   if (n[k]) { delete n[k]; added = false; }
-  else { n[k] = { ep: ep || E, en: en || '', zh: zh || '', t: Date.now() }; added = true; }
+  else { n[k] = { ep: ep || E, en: en || '', zh: zh || '', t: Date.now() }; if (info && info.ph) n[k].ph = 1; added = true; }
   save(KEY, S);
   var qb = document.getElementById('nbw');
   if (qb) qb.innerHTML = n[k] ? '★ 已在生词本（点一下移出）' : '☆ 加入生词本';
@@ -332,12 +382,13 @@ function nbToggle(w, ep, en, zh){
   return added;
 }
 function tokLine(en, ep, zh){
-  var parts = String(en).split(/(\s+)/), n = nb(), out = [];
+  var parts = String(en).split(/(\s+)/), n = nb(), out = [], mark = nbMarks(en), ti = -1;
   for (var i = 0; i < parts.length; i++) {
     var p = parts[i], m = p.match(/^([A-Za-z][A-Za-z'\-]*)(.*)$/);
     if (!m) { out.push(esc(p)); continue; }
-    var k = m[1].toLowerCase();
-    out.push('<span class="wd' + (n[k] ? ' on' : '') + '" data-nb="' + escAttr(k) + '" data-ep="' + ep + '" data-en="' + escAttr(en) + '" data-zhs="' + escAttr(zh) + '">' + esc(m[1]) + '</span>' + esc(m[2]));
+    var k = m[1].toLowerCase(); ti++;
+    var hit = n[k] || mark[ti];
+    out.push('<span class="wd' + (hit ? ' on' : '') + '" data-ti="' + ti + '" data-nb="' + escAttr(k) + '" data-ep="' + ep + '" data-en="' + escAttr(en) + '" data-zhs="' + escAttr(zh) + '">' + esc(m[1]) + '</span>' + esc(m[2]));
   }
   return out.join('');
 }
@@ -345,8 +396,8 @@ var NBQUIZ = 0;
 function renderNB(){
   var box = document.getElementById('vNB'); if (!box || VIEW !== 'nb') return;
   var n = nb(), keys = Object.keys(n), h = '';
-  h += '<h2>生词本 · ' + keys.length + ' 个词</h2>';
-  h += '<div class="plain" style="margin-top:8px">这里跟你每天的背词任务是两回事：阅读时点句子里任何一个词就收进来，再点一下取消；不影响哪一天背多少个。</div>';
+  h += '<h2>生词本 · ' + keys.length + ' 条</h2>';
+  h += '<div class="plain" style="margin-top:8px">这里跟你每天的背词任务是两回事：阅读时点句子里的词就收进来，再点一下取消；点到的词如果和旁边组成词组（get up / look after / have a shower 这类），整条按词组收。</div>';
   if (!keys.length) {
     h += '<div class="plain" style="margin-top:14px">还没有生词。去「阅读」页，点句子里不太熟的那个词。</div>';
   } else {
@@ -356,12 +407,13 @@ function renderNB(){
   for (var i = keys.length - 1; i >= 0; i--) {
     var k = keys[i], v = n[k];
     h += '<div class="srow"><div class="shd"><b class="nw">' + esc(k) + '</b>' +
-      '<i class="dn">Ep.' + (v.ep || '?') + '</i>' +
+      '<i class="dn">Ep.' + (v.ep || '?') + '</i>' + (v.ph ? '<i class="dn">词组</i>' : '') +
       '<button class="mini" data-nbw="' + escAttr(k) + '">🔊</button>' +
       (NBQUIZ ? '<button class="mini" data-nbshow="' + escAttr(k) + '">看答案</button>' : '') +
       '<button class="mini" data-nbr="' + escAttr(k) + '">移出</button></div>' +
       '<div id="nbd' + escAttr(k) + '"' + (NBQUIZ ? ' style="display:none"' : '') + '>' +
-        (defHtml(k) || '<div class="def"><div>（暂无释义，看例句猜）</div></div>') +
+        (defHtml(k.indexOf(' ') >= 0 ? k.split(' ')[0] : k) || '<div class="def"><div>（暂无释义，看例句猜）</div></div>') +
+        (k.indexOf(' ') >= 0 ? '<div class="tip">词组：先按第一个词的释义理解，再看下面的原句原译。</div>' : '') +
         (v.en ? '<div class="stxt"><div class="sen">' + esc(v.en) + '</div><div class="zh">' + esc(v.zh) + '</div></div>' : '') +
       '</div></div>';
   }
@@ -601,7 +653,7 @@ document.addEventListener('click', function (e) {
   x = up('data-show');
   if (x) { var el = document.getElementById('st' + x.getAttribute('data-show')); if (el) el.style.display = (el.style.display === 'none') ? '' : 'none'; return; }
   x = up('data-nbw');
-  if (x) { say(x.getAttribute('data-nbw')); return; }
+  if (x) { var nwk = x.getAttribute('data-nbw') || ''; if (nwk.indexOf(' ') >= 0) playOnline(nwk); else say(nwk); return; }
   x = up('data-nbr');
   if (x) { delete nb()[x.getAttribute('data-nbr')]; save(KEY, S); renderNB(); renderRead(); return; }
   x = up('data-nbq');
@@ -611,7 +663,13 @@ document.addEventListener('click', function (e) {
   x = up('data-nbclear');
   if (x) { if (confirm('清空生词本？背词记录不受影响')) { S.nb = {}; save(KEY, S); renderNB(); renderRead(); } return; }
   x = up('data-nb');
-  if (x) { nbToggle(x.getAttribute('data-nb'), parseInt(x.getAttribute('data-ep'), 10) || E, x.getAttribute('data-en') || '', x.getAttribute('data-zhs') || ''); return; }
+  if (x) {
+    var ep2 = parseInt(x.getAttribute('data-ep'), 10) || E, en2 = x.getAttribute('data-en') || '', zh2 = x.getAttribute('data-zhs') || '';
+    var bare = x.getAttribute('data-nb') || '', key = bare, info = null;
+    if (en2) { var toks = tokenize(en2), ti = parseInt(x.getAttribute('data-ti'), 10); if (!isNaN(ti)) { var ph = phraseAt(toks, ti); if (ph.n > 1) { key = ph.txt; info = { ph: 1 }; } } }
+    nbToggle(key, ep2, en2, zh2, info);
+    return;
+  }
   x = up('data-qzo');
   if (x) { var qi = parseInt(x.getAttribute('data-qzo'), 10); if (QZ && QZ.pick < 0 && QZ.qs[QZ.i] && qi >= 0) { QZ.pick = qi; if (qi === QZ.qs[QZ.i].ans) { QZ.right++; say(QZ.qs[QZ.i].w); } renderQZ(); } return; }
   x = up('data-qzn');
