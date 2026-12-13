@@ -877,17 +877,16 @@ function start(){
     cbx.checked = S.auto !== 0;
     cbx.onchange = function(){ S.auto = this.checked ? 1 : 0; save(KEY, S); };
     showMsg('正在加载…');
-    loadDefs(function(){
-      loadEp(E, function(err){
-        if (err) { showMsg('第 ' + E + ' 集的数据没加载下来（' + (err.message || err) + '）。', 1, E); return; }
-        try {
-          renderSel(); startQuiz(); renderList(); renderStat(); renderDays(); applyView();
-          hideMsg(); window.__booted = 1;
-          if (VIEW === 'dict' || VIEW === 'read') ensureTXT(function(){ renderDict(); renderRead(); });
-        } catch (e2) {
-          showMsg('页面脚本出错：' + (e2 && e2.message ? e2.message : e2), 1);
-        }
-      });
+    loadEp(E, function(err){
+      if (err) { showMsg('第 ' + E + ' 集的数据没加载下来（' + (err.message || err) + '）。', 1, E); return; }
+      try {
+        renderSel(); startQuiz(); renderList(); renderStat(); renderDays(); applyView();
+        hideMsg(); window.__booted = 1;
+      } catch (e2) {
+        showMsg('页面脚本出错：' + (e2 && e2.message ? e2.message : e2), 1);
+        return;
+      }
+      loadDefs(function(){ try { renderList(); renderStat(); renderNB(); renderQZ(); if (VIEW === 'dict' || VIEW === 'read') { renderDict(); renderRead(); } } catch (e3) {} });
     });
   } catch (e) {
     showMsg('页面脚本出错：' + (e && e.message ? e.message : e), 1);
