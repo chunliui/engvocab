@@ -810,13 +810,27 @@ function txtReady(){ return (typeof TXT !== 'undefined' && !!TXT); }
 
 function loadJSON(url, cb, tries){
   tries = tries || 0;
+  var again = function(err){
+    if (tries < 3) { setTimeout(function(){ loadJSON(url, cb, tries + 1); }, 250 * (tries + 1)); return; }
+    cb(err || new Error('网络错误'));
+  };
+  if (typeof fetch !== 'function') return xhrJSON(url, again, cb);
   fetch(url, { cache: 'force-cache' }).then(function(r){
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
-  }).then(function(j){ cb(null, j); }).catch(function(err){
-    if (tries < 3) { setTimeout(function(){ loadJSON(url, cb, tries + 1); }, 250 * (tries + 1)); return; }
-    cb(err || new Error('网络错误'));
-  });
+  }).then(function(j){ cb(null, j); }).catch(again);
+}
+function xhrJSON(url, again, cb){
+  try {
+    var x = new XMLHttpRequest();
+    x.open('GET', url, true);
+    x.onload = function(){
+      if (x.status >= 200 && x.status < 300) { try { cb(null, JSON.parse(x.responseText)); } catch (e) { again(e); } }
+      else { again(new Error('HTTP ' + x.status)); }
+    };
+    x.onerror = function(){ again(new Error('网络错误')); };
+    x.send();
+  } catch (e) { again(e); }
 }
 
 var DEFWAIT = [], DEFDONE = 0;
@@ -847,7 +861,7 @@ function loadEp(n, cb){
 
 var TXT_LOADING = 0, TXT_WAIT = [];
 function ensureTXT(cb){
-  if (txtReady()) { if (!BI || !Object.keys(BI).length) buildBI(); if (cb) cb(null); return; }
+  if (txtReady()) { if (typeof BI === 'undefined' || !BI || !Object.keys(BI).length) buildBI(); if (cb) cb(null); return; }
   if (cb) TXT_WAIT.push(cb);
   if (TXT_LOADING) return;
   TXT_LOADING = 1;
